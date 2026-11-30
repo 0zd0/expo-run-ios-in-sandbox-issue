@@ -1,0 +1,13 @@
+diff --git a/apple/scripts/build-xcframework.sh b/apple/scripts/build-xcframework.sh
+index e38a4d221e4752585d9ecc90ad84aaf2ca68f0b2..7ad1505b91c64a94212002e18e2303349609ee3a 100755
+--- a/apple/scripts/build-xcframework.sh
++++ b/apple/scripts/build-xcframework.sh
+@@ -253,6 +253,8 @@ build_slice() {
+     -disableAutomaticPackageResolution \
+     -skipPackagePluginValidation \
+     -skipMacroValidation \
++        -IDEPackageSupportDisableManifestSandbox=YES \
++        -IDEPackageSupportDisablePluginExecutionSandbox=YES \
+     -parallelizeTargets \
+     SYMROOT="${BUILD_PRODUCTS_PATH}" \
+     OBJROOT="${DERIVED_DATA_PATH}/Build/Intermediates.noindex" \

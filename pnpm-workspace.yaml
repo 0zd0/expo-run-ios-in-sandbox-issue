@@ -1,0 +1,7 @@
+packages:
+  - .
+
+patchedDependencies:
+  expo-modules-jsi: patches/expo-modules-jsi.patch
+  # Candidate fix for the failure, see README.md
+  #'@expo/cli': patches/@expo__cli.patch

@@ -1,0 +1,100 @@
+;; Sandbox profile of a typical coding agent, reduced to what `expo run:ios` needs.
+;; Apple Events are blocked by `(deny default)`.
+;; Requires the HOME and PROJECT_DIR parameters, see README.md for usage.
+
+(version 1)
+(deny default)
+(debug deny)
+
+(define (home-path relative-path)
+  (string-append (param "HOME") relative-path))
+(define (home-subpath relative-path)
+  (subpath (home-path relative-path)))
+(define (home-literal relative-path)
+  (literal (home-path relative-path)))
+
+;; Processes and IPC
+(allow process-exec*)
+(allow process-fork)
+(allow process-info* (target self))
+(allow process-info* (target same-sandbox))
+(allow signal (target self))
+(allow signal (target same-sandbox))
+(allow sysctl-read)
+(allow system-fsctl)
+(allow system-info)
+(allow pseudo-tty)
+(allow ipc-posix-shm-read-data)
+(allow ipc-posix-shm-write-data)
+(allow ipc-posix-shm-write-create)
+
+(allow mach-lookup)
+(allow mach-per-user-lookup)
+(allow mach-task-name)
+(deny mach-priv*)
+(deny mach-lookup
+  (global-name "com.apple.SecurityServer")
+  (global-name "com.apple.securityd")
+  (global-name "com.apple.security.keychaind")
+  (global-name "com.apple.secd")
+  (global-name "com.apple.security.agent"))
+
+;; Network: Metro, package registries, CocoaPods
+(allow network*)
+(allow system-socket)
+
+;; Path resolution
+(allow file-read-metadata
+  (path-ancestors (param "PROJECT_DIR"))
+  (path-ancestors (home-path "/Library/Developer/Xcode/DerivedData"))
+  (path-ancestors (home-path "/Library/Developer/CoreSimulator/Devices")))
+
+(allow file-read*
+  (literal "/")
+  (literal "/etc")
+  (literal "/tmp")
+  (literal "/var"))
+
+;; Read-only paths
+(allow file-read* file-map-executable file-ioctl
+  ;; System and toolchains
+  (subpath "/bin")
+  (subpath "/sbin")
+  (subpath "/usr/bin")
+  (subpath "/usr/sbin")
+  (subpath "/usr/lib")
+  (subpath "/usr/share")
+  (subpath "/usr/local/bin")
+  (subpath "/usr/local/lib")
+  (subpath "/System/Library")
+  (subpath "/System/Volumes")
+  (subpath "/System/Cryptexes")
+  (subpath "/Library")
+  (subpath "/Applications")
+  (subpath "/opt")
+  (subpath "/cores")
+  (subpath "/private")
+  ;; User configuration
+  (home-subpath "/.npm")
+  (home-literal "/.npmrc")
+  (home-subpath "/Library/Preferences")
+  (home-subpath "/Library/Developer/CoreSimulator/Devices")
+  (home-literal "/Library/Developer/Xcode/SDKToSimulatorIndexMapping.plist"))
+
+;; Read-write paths
+(allow file-read* file-write* file-map-executable file-ioctl
+  (subpath (param "PROJECT_DIR"))
+  (subpath "/dev")
+  (subpath "/private/tmp")
+  (subpath "/private/var/folders")
+  (home-subpath "/.cache")
+  (home-subpath "/.cocoapods")
+  (home-subpath "/.expo")
+  (home-subpath "/.npm/_cacache")
+  (home-subpath "/.local/state/pnpm")
+  (home-subpath "/Library/Caches")
+  (home-subpath "/Library/Logs")
+  (home-subpath "/Library/pnpm")
+  (home-subpath "/Library/Developer/Xcode/DerivedData"))
+
+(deny file-read-data file-write* (subpath "/Library/Keychains"))

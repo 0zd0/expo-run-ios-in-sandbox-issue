@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "SandboxRepro",
+    "slug": "expo-run-ios-in-sandbox-issue",
+    "ios": {
+      "bundleIdentifier": "com.example.sandboxrepro"
+    },
+    "plugins": ["./plugins/with-disable-swift-sandbox"]
+  }
+}

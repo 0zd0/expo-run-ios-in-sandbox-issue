@@ -1,0 +1,67 @@
+diff --git a/build/src/start/platforms/ios/AppleDeviceManager.js b/build/src/start/platforms/ios/AppleDeviceManager.js
+index 840d0ce827c6668b253384c57bd510837b835937..e2a3666228fee529fb50129483feb7ac198e91b3 100644
+--- a/build/src/start/platforms/ios/AppleDeviceManager.js
++++ b/build/src/start/platforms/ios/AppleDeviceManager.js
+@@ -278,14 +278,19 @@ class AppleDeviceManager extends _DeviceManager.DeviceManager {
+         // If we're in interactive mode, we can attempt to focus the Simulator app.
+         // In non-interactive mode, we should assume this is an agent and not attempt to focus the Simulator app since it doesn't need focus.
+         if ((0, _interactive.isInteractive)()) {
+-            // TODO: Focus the individual window
+-            await (0, _osascript().spawnAsync)([
+-                `if application "Simulator" is running then`,
+-                `tell application "Simulator" to activate`,
+-                `else if application "DeviceHub" is running then`,
+-                `tell application "DeviceHub" to activate`,
+-                `end if`
+-            ]);
++            // Focusing is cosmetic: never fail the command when Apple Events are unavailable
++            try {
++                // TODO: Focus the individual window
++                await (0, _osascript().spawnAsync)([
++                    `if application "Simulator" is running then`,
++                    `tell application "Simulator" to activate`,
++                    `else if application "DeviceHub" is running then`,
++                    `tell application "DeviceHub" to activate`,
++                    `end if`
++                ]);
++            } catch (error) {
++                require('../../../log').warn(`Could not focus the Simulator window: ${error.message}`);
++            }
+         }
+     }
+     getExpoGoAppId() {
+diff --git a/build/src/start/platforms/ios/ensureSimulatorAppRunning.js b/build/src/start/platforms/ios/ensureSimulatorAppRunning.js
+index 1ab473eb2fa400802d9b401b91212d090c37774c..984a034210298e6688c4a4bcccd7be0fca0ab643 100644
+--- a/build/src/start/platforms/ios/ensureSimulatorAppRunning.js
++++ b/build/src/start/platforms/ios/ensureSimulatorAppRunning.js
+@@ -94,18 +94,20 @@ async function waitForSimulatorAppToStart({ maxWaitTime } = {}) {
+ }
+ // I think the app can be open while no simulators are booted.
+ async function isSimulatorAppRunningAsync() {
+-    try {
+-        const result = await (0, _osascript().spawnAsync)('tell app "System Events" to count processes whose name is "Simulator" or name is "DeviceHub"');
+-        if (result.stdout.trim() === '0') {
+-            return false;
+-        }
+-    } catch (error) {
+-        if (error.message.includes('Application isn’t running')) {
+-            return false;
++    // Check the process list directly instead of asking System Events via AppleScript:
++    // Apple Events are blocked in sandboxed environments (agents, nono, CI).
++    for (const name of ['Simulator', 'DeviceHub']) {
++        try {
++            await (0, _spawnasync().default)('pgrep', ['-x', name]);
++            return true;
++        } catch (error) {
++            // pgrep exits with 1 when no process matches
++            if (error.status !== 1) {
++                throw error;
++            }
+         }
+-        throw error;
+     }
+-    return true;
++    return false;
+ }
+ async function openSimulatorAppAsync(device) {
+     try {
